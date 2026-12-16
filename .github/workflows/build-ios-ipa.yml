@@ -1,0 +1,105 @@
+name: Build iOS IPA (unsigned)
+
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: "Build configuration"
+        required: false
+        default: "Release"
+        type: choice
+        options:
+          - Release
+          - Debug
+
+permissions:
+  contents: read
+
+jobs:
+  build-ipa:
+    name: Build MediaTrace iOS IPA
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    env:
+      CONFIGURATION: ${{ inputs.configuration }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Select newest Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          XCODE_APP="$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "${XCODE_APP}" ]; then
+            XCODE_APP="/Applications/Xcode.app"
+          fi
+          echo "Using ${XCODE_APP}"
+          sudo xcode-select -s "${XCODE_APP}/Contents/Developer"
+          xcodebuild -version
+
+      - name: Sync Safari extension resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x scripts/build-safari.sh
+          ./scripts/build-safari.sh
+
+      - name: Build iOS app (unsigned)
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project "safari-project/MediaTrace/MediaTrace.xcodeproj" \
+            -target "MediaTrace (iOS)" \
+            -configuration "${CONFIGURATION}" \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            SYMROOT="${PWD}/build" \
+            OBJROOT="${PWD}/build/obj" \
+            build 2>&1 | tee build.log
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d ' \r\n' < VERSION)"
+          APP="build/${CONFIGURATION}-iphoneos/MediaTrace.app"
+          echo "Checking ${APP}"
+          test -d "${APP}"
+          test -d "${APP}/PlugIns/MediaTrace Extension.appex"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "${APP}/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "${APP}/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "${APP}/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "${APP}/PlugIns/MediaTrace Extension.appex/Info.plist"
+          rm -rf dist-ipa
+          mkdir -p dist-ipa/Payload
+          cp -R "${APP}" dist-ipa/Payload/
+          ( cd dist-ipa && zip -qry "../MediaTrace-${VERSION}-ios-unsigned.ipa" Payload )
+          echo "IPA=MediaTrace-${VERSION}-ios-unsigned.ipa" >> "${GITHUB_ENV}"
+          unzip -l "MediaTrace-${VERSION}-ios-unsigned.ipa" | head -n 40
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: MediaTrace-unsigned-ipa
+          path: ${{ env.IPA }}
+          if-no-files-found: error
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
