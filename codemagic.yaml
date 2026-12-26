@@ -1,0 +1,36 @@
+workflows:
+  galaxios-zh:
+    name: Galaxios 中文版 IPA
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: 生成 Xcode 项目
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR/ios"
+          command -v xcodegen || brew install --quiet xcodegen
+          xcodegen generate
+      - name: 编译 Release 版（不含测试与截图）
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR/ios"
+          xcodebuild build -quiet -project Galaxios.xcodeproj -scheme Galaxios \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$CM_BUILD_DIR/ios/build" CODE_SIGNING_ALLOWED=NO
+      - name: 打包 ad-hoc 签名 IPA（供 Sideloadly / AltStore 重签）
+        script: |
+          set -euo pipefail
+          mkdir -p "$CM_BUILD_DIR/pkg/Payload"
+          APP="$CM_BUILD_DIR/pkg/Payload/Galaxios.app"
+          ditto "$CM_BUILD_DIR/ios/build/Build/Products/Release-iphoneos/Galaxios.app" "$APP"
+          WIDGET_ENT=$(find "$CM_BUILD_DIR/ios" -name 'GalaxiosWidget.entitlements' | head -1)
+          APP_ENT=$(find "$CM_BUILD_DIR/ios" -name 'Galaxios.entitlements' | head -1)
+          codesign -f -s - --entitlements "$WIDGET_ENT" "$APP/PlugIns/GalaxiosWidget.appex"
+          codesign -f -s - --entitlements "$APP_ENT" "$APP"
+          codesign -d --entitlements - "$APP"
+          (cd "$CM_BUILD_DIR/pkg" && zip -qry "$CM_BUILD_DIR/Galaxios-zh-CN-1.6.1.ipa" Payload)
+    artifacts:
+      - Galaxios-zh-CN-1.6.1.ipa
+      - $CM_BUILD_DIR/Galaxios-zh-CN-1.6.1.ipa
