@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Galaxios</string>
+    <string name="scanning">正在搜索手机…</string>
+    <string name="connect">连接</string>
+    <string name="disconnect">断开连接</string>
+    <string name="paired">已配对</string>
+    <string name="not_connected">未连接</string>
+    <string name="connecting">连接中…</string>
+    <string name="bonding">配对中…</string>
+    <string name="connected">已连接</string>
+    <string name="scan_for_iphone">搜索手机</string>
+    <string name="no_devices_found">未找到设备</string>
+    <string name="notification_channel_service">Galaxios 服务</string>
+    <string name="service_notification_title">Galaxios 运行中</string>
+    <string name="service_notification_text">正在监听 iPhone 通知</string>
+    <string name="tile_label">iPhone</string>
+    <string name="media_app_name">正在播放</string>
+    <string name="media_tile_label">正在播放</string>
+    <string name="camera_app_name">相机遥控</string>
+    <string name="timer_app_name">休息计时</string>
+    <string name="timer_tile_label">休息计时</string>
+    <string name="favourites_tile_label">收藏</string>
+    <string name="workout_app_name">运动</string>
+    <string name="find_app_name">查找 iPhone</string>
+    <string name="today_tile_label">今天</string>
+    <string name="activity_tile_label">活动</string>
+    <string name="steps_complication">步数</string>
+    <string name="heart_complication">心率</string>
+    <string name="battery_complication">iPhone 电量</string>
+    <string name="weather_complication">天气</string>
+    <string name="event_complication">下个日程</string>
+    <string name="toast_using_iphone">正在使用 iPhone</string>
+    <string name="toast_reconnecting">正在重新连接 iPhone…</string>
+</resources>
